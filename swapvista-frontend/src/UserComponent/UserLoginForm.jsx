@@ -14,14 +14,14 @@ const UserLoginForm = () => {
     setLoginRequest({ ...loginRequest, [e.target.name]: e.target.value })
   }
 
-  const loginAction = (e) => {
+  const performLogin = (payload) => {
     fetch(`${API_BASE_URL}/api/user/login`, {
       method: "POST",
       headers: {
         Accept: "application/json",
         "Content-Type": "application/json",
       },
-      body: JSON.stringify(loginRequest),
+      body: JSON.stringify(payload),
     })
       .then((result) => {
         console.log("result", result)
@@ -57,7 +57,7 @@ const UserLoginForm = () => {
               })
               setTimeout(() => {
                 window.location.href = "/home"
-              }, 1000) // Redirect after 3 seconds
+              }, 1000)
             } else {
               toast.error(res.responseMessage, {
                 position: "top-center",
@@ -94,7 +94,17 @@ const UserLoginForm = () => {
           progress: undefined,
         })
       })
+  }
+
+  const loginAction = (e) => {
     e.preventDefault()
+    performLogin(loginRequest)
+  }
+
+  const demoLogin = (emailId, password, role) => {
+    const payload = { emailId, password, role }
+    setLoginRequest(payload)
+    performLogin(payload)
   }
 
   return (
@@ -154,6 +164,30 @@ const UserLoginForm = () => {
                   <button type="submit" className="btn bg-color custom-bg-text" onClick={loginAction}>
                     Login
                   </button>
+                </div>
+                <hr />
+                <div className="text-center">
+                  <small className="text-muted d-block mb-2">Quick Demo Login (Showcase)</small>
+                  <div className="d-flex justify-content-center gap-2 flex-wrap">
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-outline-dark"
+                      onClick={() => demoLogin("alex.buyer@demo.com", "123456", "Customer")}>
+                      Demo Buyer
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-outline-dark"
+                      onClick={() => demoLogin("maya.seller@demo.com", "123456", "Customer")}>
+                      Demo Seller
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-outline-secondary"
+                      onClick={() => demoLogin("demo.admin@demo.com", "123456", "Admin")}>
+                      Demo Admin
+                    </button>
+                  </div>
                 </div>
                 <ToastContainer />
               </form>

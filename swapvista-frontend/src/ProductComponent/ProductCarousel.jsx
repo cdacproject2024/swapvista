@@ -1,4 +1,5 @@
 import { API_BASE_URL } from "../api/axiosClient"
+import fallbackImg from "../Images/e_logo.png"
 const ProductCarousel = (product) => {
   return (
     <div
@@ -31,7 +32,8 @@ const ProductCarousel = (product) => {
       <div className="carousel-inner">
         <div className="carousel-item active">
           <img
-            src={`${API_BASE_URL}/api/product/` + product.item.image1}
+            src={product.item.image1 ? `${API_BASE_URL}/api/product/` + product.item.image1 : fallbackImg}
+            onError={(e) => { e.currentTarget.src = fallbackImg; }}
             className="d-block card-img-top img-fluid"
             alt="..."
             style={{
@@ -43,7 +45,8 @@ const ProductCarousel = (product) => {
         </div>
         <div className="carousel-item">
           <img
-            src={`${API_BASE_URL}/api/product/` + product.item.image2}
+            src={product.item.image2 ? `${API_BASE_URL}/api/product/` + product.item.image2 : fallbackImg}
+            onError={(e) => { e.currentTarget.src = fallbackImg; }}
             className="d-block card-img-top img-fluid"
             alt="..."
             style={{
@@ -55,7 +58,8 @@ const ProductCarousel = (product) => {
         </div>
         <div className="carousel-item">
           <img
-            src={`${API_BASE_URL}/api/product/` + product.item.image3}
+            src={product.item.image3 ? `${API_BASE_URL}/api/product/` + product.item.image3 : fallbackImg}
+            onError={(e) => { e.currentTarget.src = fallbackImg; }}
             className="d-block card-img-top img-fluid"
             alt="..."
             style={{

@@ -1,6 +1,7 @@
 import { API_BASE_URL } from "../api/axiosClient"
 import { Link } from "react-router-dom";
 import CategoryNavigator from "../CategoryComponent/CategoryNavigator";
+import fallbackImg from "../Images/e_logo.png";
 // Component for displaying a product card
 const ProductCard = (product) => {
      // Function to truncate description text if it exceeds maxLength
@@ -21,7 +22,8 @@ const ProductCard = (product) => {
       <div class="card product-card rounded-card custom-bg h-100 shadow-lg">
            {/* Product image */}
         <img
-          src={`${API_BASE_URL}/api/product/` + product.item.image1}
+          src={product.item.image1 ? `${API_BASE_URL}/api/product/` + product.item.image1 : fallbackImg}
+          onError={(e) => { e.currentTarget.src = fallbackImg; }}
           class="card-img-top img-fluid rounded"
           alt="img"
           style={{
