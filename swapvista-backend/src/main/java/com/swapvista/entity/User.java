@@ -10,6 +10,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToOne;
+import jakarta.persistence.Version;
 import lombok.*;
 
 
@@ -42,5 +43,8 @@ public class User {
 	private BigDecimal walletAmount;
 
 	private String status;
+
+	@Version
+	private Long version;
 
 }

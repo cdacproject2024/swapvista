@@ -1,10 +1,10 @@
 package com.swapvista.scheduler;
 
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
@@ -14,6 +14,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.util.CollectionUtils;
 
 import com.swapvista.entity.Orders;
@@ -31,117 +33,107 @@ import com.swapvista.utility.Helper;
 @Component
 @EnableScheduling
 public class UpdateProductOrderTask {
-	
-	private final Logger LOG = LoggerFactory.getLogger(UpdateProductOrderTask.class);
+
+	private static final Logger LOG = LoggerFactory.getLogger(UpdateProductOrderTask.class);
+	private static final DateTimeFormatter ORDER_DATE_FORMATTER = DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm");
 
 	@Autowired
 	private ProductService productService;
 
 	@Autowired
 	private ProductOfferService productOfferService;
-	
+
 	@Autowired
 	private OrderService orderService;
-	
+
 	@Autowired
 	private UserService userService;
 
-	@Scheduled(fixedRate = 60000) // 100,000 milliseconds = 5 minutes
+	private TransactionTemplate transactionTemplate;
+
+	@Autowired
+	public void setTransactionManager(PlatformTransactionManager transactionManager) {
+		this.transactionTemplate = new TransactionTemplate(transactionManager);
+	}
+
+	@Scheduled(fixedRate = 60000)
 	public void updateProductOffers() {
-		
-		LOG.info("PRODUCT ORDER UPDATE TASK START");
+		LOG.debug("PRODUCT ORDER UPDATE TASK START");
 
-		LocalDateTime now = LocalDateTime.now();
+		String nowEpochMillis = String.valueOf(LocalDateTime.now().atZone(ZoneId.systemDefault()).toInstant().toEpochMilli());
 
-		LocalDateTime todayMidnight = LocalDateTime.of(now.toLocalDate(), LocalTime.MIDNIGHT);
+		List<Product> expiredProducts = this.productService.findByStatusInAndEndDateLessThanEqual(
+				Arrays.asList(ProductStatus.AVAILABLE.value()), nowEpochMillis);
 
-		String startTime = String.valueOf(todayMidnight.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()); // converts to milliseconds
-
-		String endTime = String.valueOf(now.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli());
-
-		List<Product> products = this.productService.findByStatusInAndEndDateBetween(
-				Arrays.asList(ProductStatus.AVAILABLE.value()), startTime, endTime);
-		
-		if(CollectionUtils.isEmpty(products)) {
-			LOG.info("No available products found");
-			LOG.info("PRODUCT ORDER UPDATE TASK END");
+		if (CollectionUtils.isEmpty(expiredProducts)) {
+			LOG.debug("No expired available products found");
 			return;
 		}
 
-		for (Product product : products) {
-
-			List<ProductOffer> offers = this.productOfferService.getOffersByProductAndStatus(product, Arrays.asList(ProductOfferStatus.ACTIVE.value()));
-
-			if (CollectionUtils.isEmpty(offers)) {
-
-				product.setStatus(ProductStatus.UNSOLD.value());
-				productService.updateProduct(product);
-
-				continue;
+		for (Product product : expiredProducts) {
+			try {
+				transactionTemplate.executeWithoutResult(status -> settleProduct(product.getId()));
+			} catch (Exception ex) {
+				LOG.error("Failed to settle expired product id={}", product.getId(), ex);
 			}
-
-			// Find the largest amount using Java Stream
-			Optional<ProductOffer> maxOffer = offers.stream()
-					.max((offer1, offer2) -> offer1.getAmount().compareTo(offer2.getAmount()));
-
-			ProductOffer biggestOffer = maxOffer.get();
-
-			// updating product
-			product.setStatus(ProductStatus.SOLD.value());
-			product.setBuyer(maxOffer.get().getUser());
-			productService.updateProduct(product);
-			
-			LOG.info("Product Updated");
-
-			for (ProductOffer offer : offers) {
-
-				if (offer == biggestOffer) {
-					// updating product offer entry
-					offer.setStatus(ProductOfferStatus.WIN.value());
-					productOfferService.updateOffer(offer);
-				}
-
-				else {
-					// updating product offer entry
-					offer.setStatus(ProductOfferStatus.LOSE.value());
-					productOfferService.updateOffer(offer);
-				}
-			}
-			LOG.info("Product Offer Updated");
-			
-			// adding the order for the biggest offer
-			String orderId = Helper.generateOrderId();
-			
-			LocalDateTime currentDateTime = LocalDateTime.now();
-			DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm");
-			String formatDateTime = currentDateTime.format(formatter);
-			
-			Orders order = new Orders();
-			order.setOrderId(orderId);
-			order.setUser(biggestOffer.getUser());
-			order.setProduct(product);
-			order.setQuantity(product.getQuantity());
-			order.setOrderTime(formatDateTime);
-			order.setProductOffer(biggestOffer);
-
-			orderService.addOrder(Arrays.asList(order));
-			
-			User customer = biggestOffer.getUser();
-			customer.setWalletAmount(customer.getWalletAmount().subtract(biggestOffer.getAmount()));
-			
-			this.userService.updateUser(customer);
-			
-			User seller = product.getSeller();
-			seller.setWalletAmount(seller.getWalletAmount().add(biggestOffer.getAmount()));
-			
-			this.userService.updateUser(seller);
-		
-			System.out.println("Order Updated");
-
 		}
-		
-		System.out.println("PRODUCT ORDER UPDATE TASK END");
 
+		LOG.debug("PRODUCT ORDER UPDATE TASK END");
+	}
+
+	private void settleProduct(int productId) {
+		Product product = this.productService.getProductById(productId);
+		if (product == null || !ProductStatus.AVAILABLE.value().equals(product.getStatus())) {
+			return;
+		}
+
+		List<ProductOffer> offers = this.productOfferService.getOffersByProductAndStatus(
+				product, Arrays.asList(ProductOfferStatus.ACTIVE.value()));
+
+		if (CollectionUtils.isEmpty(offers)) {
+			product.setStatus(ProductStatus.UNSOLD.value());
+			productService.updateProduct(product);
+			LOG.info("Product id={} marked UNSOLD (no active offers)", productId);
+			return;
+		}
+
+		Optional<ProductOffer> maxOffer = offers.stream()
+				.max(Comparator.comparing(ProductOffer::getAmount));
+
+		ProductOffer biggestOffer = maxOffer.get();
+
+		product.setStatus(ProductStatus.SOLD.value());
+		product.setBuyer(biggestOffer.getUser());
+		productService.updateProduct(product);
+
+		for (ProductOffer offer : offers) {
+			if (offer.getId() == biggestOffer.getId()) {
+				offer.setStatus(ProductOfferStatus.WIN.value());
+			} else {
+				offer.setStatus(ProductOfferStatus.LOSE.value());
+			}
+			productOfferService.updateOffer(offer);
+		}
+
+		Orders order = new Orders();
+		order.setOrderId(Helper.generateOrderId());
+		order.setUser(biggestOffer.getUser());
+		order.setProduct(product);
+		order.setQuantity(product.getQuantity());
+		order.setOrderTime(LocalDateTime.now().format(ORDER_DATE_FORMATTER));
+		order.setProductOffer(biggestOffer);
+		orderService.addOrder(Arrays.asList(order));
+
+		User customer = biggestOffer.getUser();
+		customer.setWalletAmount(customer.getWalletAmount().subtract(biggestOffer.getAmount()));
+		this.userService.updateUser(customer);
+
+		User seller = product.getSeller();
+		seller.setWalletAmount(seller.getWalletAmount().add(biggestOffer.getAmount()));
+		this.userService.updateUser(seller);
+
+		LOG.info("Settled product id={} -> SOLD to userId={}, orderId={}",
+				productId, customer.getId(), order.getOrderId());
 	}
 
 }
