@@ -2,14 +2,20 @@ package com.swapvista.resource;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.Resource;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
@@ -19,6 +25,7 @@ import org.springframework.util.FileCopyUtils;
 import com.swapvista.dto.CommonApiResponse;
 import com.swapvista.dto.ProductAddRequest;
 import com.swapvista.dto.ProductDetailUpdateRequest;
+import com.swapvista.dto.ProductPageResponseDto;
 import com.swapvista.dto.ProductResponseDto;
 import com.swapvista.entity.Category;
 import com.swapvista.entity.Product;
@@ -564,6 +571,33 @@ public class ProductResource {
 		response.setSuccess(true);
 
 		return new ResponseEntity<ProductResponseDto>(response, HttpStatus.OK);
+	}
+
+	private static final Set<String> ALLOWED_SORT_FIELDS = Set.of("id", "price", "endDate", "name");
+
+	public ResponseEntity<ProductPageResponseDto> browseProducts(int page, int size, String sortBy, String sortDir,
+			Integer categoryId, String status, String search, BigDecimal minPrice, BigDecimal maxPrice) {
+		int safePage = Math.max(page, 0);
+		int safeSize = Math.min(Math.max(size, 1), 50);
+		String safeSortBy = ALLOWED_SORT_FIELDS.contains(sortBy) ? sortBy : "id";
+		Sort.Direction direction = "asc".equalsIgnoreCase(sortDir) ? Sort.Direction.ASC : Sort.Direction.DESC;
+		Pageable pageable = PageRequest.of(safePage, safeSize, Sort.by(direction, safeSortBy));
+
+		Page<Product> productPage = this.productService.browseProducts(
+				status, categoryId, search, minPrice, maxPrice, pageable);
+
+		ProductPageResponseDto response = new ProductPageResponseDto();
+		response.setProducts(productPage.getContent());
+		response.setCurrentPage(productPage.getNumber());
+		response.setTotalPages(productPage.getTotalPages());
+		response.setTotalElements(productPage.getTotalElements());
+		response.setPageSize(productPage.getSize());
+		response.setHasNext(productPage.hasNext());
+		response.setHasPrevious(productPage.hasPrevious());
+		response.setResponseMessage(productPage.isEmpty() ? "No products found" : "Products fetched successfully");
+		response.setSuccess(true);
+
+		return new ResponseEntity<>(response, HttpStatus.OK);
 	}
 
 }

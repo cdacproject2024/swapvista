@@ -1,6 +1,10 @@
 package com.swapvista.service;
 
+import java.math.BigDecimal;
 import java.util.List;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 import com.swapvista.entity.Category;
 import com.swapvista.entity.Product;
@@ -33,5 +37,10 @@ public interface ProductService {
 	List<Product> searchProductNameAndSellerAndStatusIn(String productName, User seller, List<String> status);
 
 	List<Product> findByStatusInAndEndDateBetween(List<String> asList, String startTime, String endTime);
+
+	List<Product> findByStatusInAndEndDateLessThanEqual(List<String> status, String endTime);
+
+	Page<Product> browseProducts(String status, Integer categoryId, String search,
+			BigDecimal minPrice, BigDecimal maxPrice, Pageable pageable);
 
 }

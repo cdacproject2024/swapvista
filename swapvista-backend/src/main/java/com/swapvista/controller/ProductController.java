@@ -1,8 +1,9 @@
 package com.swapvista.controller;
 
+import java.math.BigDecimal;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.swapvista.dto.CommonApiResponse;
 import com.swapvista.dto.ProductAddRequest;
 import com.swapvista.dto.ProductDetailUpdateRequest;
+import com.swapvista.dto.ProductPageResponseDto;
 import com.swapvista.dto.ProductResponseDto;
 import com.swapvista.resource.ProductResource;
 
@@ -24,7 +26,6 @@ import jakarta.servlet.http.HttpServletResponse;
 
 @RestController
 @RequestMapping("api/product")
-@CrossOrigin(origins = "http://localhost:3000")
 public class ProductController {
 
 	@Autowired
@@ -100,6 +101,22 @@ public class ProductController {
 	public ResponseEntity<ProductResponseDto> fetchAllProductsByCategory(
 			@RequestParam(name = "categoryId") int categoryId) {
 		return this.productResource.fetchAllProductsByCategory(categoryId);
+	}
+
+	@GetMapping("browse")
+	@Operation(summary = "Api to browse products with pagination, filtering, and sorting")
+	public ResponseEntity<ProductPageResponseDto> browseProducts(
+			@RequestParam(name = "page", defaultValue = "0") int page,
+			@RequestParam(name = "size", defaultValue = "8") int size,
+			@RequestParam(name = "sortBy", defaultValue = "id") String sortBy,
+			@RequestParam(name = "sortDir", defaultValue = "desc") String sortDir,
+			@RequestParam(name = "categoryId", required = false) Integer categoryId,
+			@RequestParam(name = "status", defaultValue = "Available") String status,
+			@RequestParam(name = "search", required = false) String search,
+			@RequestParam(name = "minPrice", required = false) BigDecimal minPrice,
+			@RequestParam(name = "maxPrice", required = false) BigDecimal maxPrice) {
+		return this.productResource.browseProducts(
+				page, size, sortBy, sortDir, categoryId, status, search, minPrice, maxPrice);
 	}
 
 	@GetMapping(value = "/{productImageName}", produces = "image/*")
