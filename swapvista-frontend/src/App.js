@@ -16,7 +16,9 @@ import ViewAllCategories from "./CategoryComponent/ViewAllCategories"
 import UpdateCategoryForm from "./CategoryComponent/UpdateCategoryForm"
 import ViewAllProducts from "./ProductComponent/ViewAllProducts"
 import ViewAllOrders from "./OrderComponent/ViewAllOrders"
+import MyOrders from "./OrderComponent/MyOrders"
 import ViewAllCustomers from "./UserComponent/ViewAllCustomers"
+import AdminDashboard from "./UserComponent/AdminDashboard"
 import MyBids from "./ProductOfferComponent/MyBids"
 import MyWallet from "./UserComponent/MyWallet"
 
@@ -49,7 +51,9 @@ function App() {
         <Route path="/admin/product/all" element={<ViewAllProducts />} />
         <Route path="/admin/order/all" element={<ViewAllOrders />} />
         <Route path="/admin/customer/all" element={<ViewAllCustomers />} />
+        <Route path="/admin/dashboard" element={<AdminDashboard />} />
         <Route path="/customer/bid/all" element={<MyBids />} />
+        <Route path="/customer/order/all" element={<MyOrders />} />
         <Route path="/customer/wallet" element={<MyWallet />} />
       </Routes>
     </div>

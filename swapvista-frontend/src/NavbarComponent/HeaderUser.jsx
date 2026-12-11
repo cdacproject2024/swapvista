@@ -50,6 +50,16 @@ const HeaderUser = () => {
         </Link>
       </li>
 
+      <li class="nav-item">
+        <Link
+          to="/customer/order/all"
+          class="nav-link active"
+          aria-current="page"
+        >
+          <b className="text-color">My Orders</b>
+        </Link>
+      </li>
+
 
       <li class="nav-item">
         <Link to="/customer/wallet" class="nav-link active" aria-current="page">

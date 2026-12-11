@@ -28,6 +28,11 @@ const AdminHeader = () => {
   return (
     <ul class="navbar-nav ms-auto mb-2 mb-lg-0 me-5">
       <li class="nav-item">
+        <Link to="/admin/dashboard" class="nav-link active" aria-current="page">
+          <b className="text-color">Analytics</b>
+        </Link>
+      </li>
+      <li class="nav-item">
         <Link
           to="/user/admin/register"
           class="nav-link active"
@@ -42,11 +47,11 @@ const AdminHeader = () => {
         </Link>
       </li>
 
-      {/* <li class="nav-item">
+      <li class="nav-item">
         <Link to="/admin/order/all" class="nav-link active" aria-current="page">
           <b className="text-color">All Orders</b>
         </Link>
-      </li> */}
+      </li>
 
       <li class="nav-item">
         <Link

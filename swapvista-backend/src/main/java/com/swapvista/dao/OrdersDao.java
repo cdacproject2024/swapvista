@@ -19,6 +19,8 @@ public interface OrdersDao extends JpaRepository<Orders, Integer> {
 
 	List<Orders> findByUser(User user);
 
+	List<Orders> findByProductSeller(User seller);
+
 	List<Orders> findByUserAndStatusIn(User user, List<String> status);
 
 	@Query("SELECT o FROM Orders o WHERE o.product.seller = :seller and status In (:status)")

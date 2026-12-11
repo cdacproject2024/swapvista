@@ -96,6 +96,8 @@ const ViewAllOrders = () => {
                   <th scope="col">Win Price</th>
                   <th scope="col">Quantity</th>
                   <th scope="col">Customer</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Invoice</th>
                 </tr>
               </thead>
               <tbody>
@@ -135,6 +137,30 @@ const ViewAllOrders = () => {
                       </td>
                       <td>
                         <b>{order.user.firstName}</b>
+                      </td>
+                      <td>
+                        <span className="badge bg-info text-dark">
+                          {order.status || "Pending Shipment"}
+                        </span>
+                      </td>
+                      <td>
+                        <button
+                          className="btn btn-sm bg-color custom-bg-text"
+                          onClick={async () => {
+                            const res = await axiosClient.get(`/api/order/invoice?orderId=${order.orderId}`, {
+                              responseType: "blob",
+                            });
+                            const url = window.URL.createObjectURL(new Blob([res.data], { type: "application/pdf" }));
+                            const link = document.createElement("a");
+                            link.href = url;
+                            link.setAttribute("download", `invoice-${order.orderId}.pdf`);
+                            document.body.appendChild(link);
+                            link.click();
+                            link.remove();
+                            window.URL.revokeObjectURL(url);
+                          }}>
+                          PDF
+                        </button>
                       </td>
                     </tr>
                   )

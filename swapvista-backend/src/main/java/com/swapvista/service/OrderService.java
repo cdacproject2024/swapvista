@@ -21,6 +21,9 @@ public interface OrderService {
     
 	//Retrieves orders associated with a specific user
 	List<Orders> getOrdersByUser(User user);
+
+	//Retrieves orders associated with a specific seller
+	List<Orders> getOrdersBySeller(User seller);
     
 	//Updates a single order
 	Orders updateOrder(Orders order);

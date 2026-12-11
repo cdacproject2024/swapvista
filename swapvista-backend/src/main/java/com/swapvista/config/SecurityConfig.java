@@ -99,6 +99,7 @@ public class SecurityConfig {
 
 						// ADMIN endpoints
 						.requestMatchers(
+								"/api/admin/**",
 								"/api/user/admin/register",
 								"/api/user/delete/seller",
 								"/api/user/fetch/role-wise",
@@ -109,14 +110,15 @@ public class SecurityConfig {
 								"/api/category/delete")
 						.hasAuthority(UserRole.ROLE_ADMIN.value())
 
-						// SELLER / CUSTOMER product-listing endpoints (customers can also list items)
+						// SELLER / CUSTOMER product-listing & fulfillment endpoints (customers can also list items)
 						.requestMatchers(
 								"/api/product/add",
 								"/api/product/update/detail",
 								"/api/product/update/image",
 								"/api/product/delete",
-								"/api/order/fetch/seller-wise")
-						.hasAnyAuthority(UserRole.ROLE_SELLER.value(), UserRole.ROLE_CUSTOMER.value())
+								"/api/order/fetch/seller-wise",
+								"/api/order/update/status")
+						.hasAnyAuthority(UserRole.ROLE_SELLER.value(), UserRole.ROLE_CUSTOMER.value(), UserRole.ROLE_ADMIN.value())
 
 						// CUSTOMER endpoints
 						.requestMatchers(

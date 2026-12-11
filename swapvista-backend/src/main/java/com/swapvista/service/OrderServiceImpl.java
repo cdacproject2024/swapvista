@@ -57,6 +57,11 @@ public class OrderServiceImpl implements OrderService {
 		return orderDao.findByUser(user);
 	}
 
+	@Override
+	public List<Orders> getOrdersBySeller(User seller) {
+		return orderDao.findByProductSeller(seller);
+	}
+
 	//Updates a single order
 	@Override
 	public Orders updateOrder(Orders order) {

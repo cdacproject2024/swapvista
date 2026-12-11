@@ -73,6 +73,20 @@ public class Constants {
 		}
 	}
 
+	public enum OrderStatus {
+		PENDING_SHIPMENT("Pending Shipment"), SHIPPED("Shipped"), DELIVERED("Delivered");
+
+		private String status;
+
+		private OrderStatus(String status) {
+			this.status = status;
+		}
+
+		public String value() {
+			return this.status;
+		}
+	}
+
 }
 
 

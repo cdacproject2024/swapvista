@@ -26,6 +26,7 @@ import com.swapvista.service.OrderService;
 import com.swapvista.service.ProductOfferService;
 import com.swapvista.service.ProductService;
 import com.swapvista.service.UserService;
+import com.swapvista.utility.Constants.OrderStatus;
 import com.swapvista.utility.Constants.ProductOfferStatus;
 import com.swapvista.utility.Constants.ProductStatus;
 import com.swapvista.utility.Helper;
@@ -121,6 +122,7 @@ public class UpdateProductOrderTask {
 		order.setProduct(product);
 		order.setQuantity(product.getQuantity());
 		order.setOrderTime(LocalDateTime.now().format(ORDER_DATE_FORMATTER));
+		order.setStatus(OrderStatus.PENDING_SHIPMENT.value());
 		order.setProductOffer(biggestOffer);
 		orderService.addOrder(Arrays.asList(order));
 
