@@ -19,8 +19,6 @@ public interface UserService {
 	
 	User getUserById(int userId);
 	
-	List<User> getUserBySellerAndRoleAndStatusIn(User seller, String role, List<String> status);
-	
 	User getUserByEmailIdAndRoleAndStatus(String emailId, String role, String status);
 	
 	List<User> updateAllUser(List<User> users);

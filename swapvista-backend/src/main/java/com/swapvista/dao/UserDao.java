@@ -17,10 +17,6 @@ public interface UserDao extends JpaRepository<User, Integer> {
 	User findByRoleAndStatusIn(String role, List<String> status);
 
 	List<User> findByRole(String role);
-
-	List<User> findBySellerAndRole(User seller, String role);
-	
-	List<User> findBySellerAndRoleAndStatusIn(User seller, String role, List<String> status);
 	
 	User findByEmailIdAndRoleAndStatus(String emailId, String role, String status);
 	

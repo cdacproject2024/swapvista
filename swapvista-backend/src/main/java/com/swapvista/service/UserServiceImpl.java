@@ -60,11 +60,6 @@ public class UserServiceImpl implements UserService {
 	}
 
 	@Override
-	public List<User> getUserBySellerAndRoleAndStatusIn(User seller, String role, List<String> status) {
-		return this.userDao.findBySellerAndRoleAndStatusIn(seller, role, status);
-	}
-
-	@Override
 	public List<User> updateAllUser(List<User> users) {
 		return this.userDao.saveAll(users);
 	}
