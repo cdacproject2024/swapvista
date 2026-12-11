@@ -14,10 +14,12 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.util.CollectionUtils;
 
+import com.swapvista.config.CustomUserDetailsService;
 import com.swapvista.dto.CommonApiResponse;
 import com.swapvista.dto.RegisterUserRequestDto;
 import com.swapvista.dto.UserDto;
@@ -62,6 +64,9 @@ public class UserResource {
 
 	@Autowired
 	private JwtUtils jwtUtils;
+
+	@Autowired
+	private CustomUserDetailsService userDetailsService;
 
 	public ResponseEntity<CommonApiResponse> registerAdmin(RegisterUserRequestDto registerRequest) {
 
@@ -206,6 +211,7 @@ public class UserResource {
 		}
 
 		jwtToken = jwtUtils.generateToken(loginRequest.getEmailId());
+		String refreshToken = jwtUtils.generateRefreshToken(loginRequest.getEmailId());
 
 		user = this.userService.getUserByEmailIdAndRoleAndStatus(loginRequest.getEmailId(), loginRequest.getRole(),
 				UserStatus.ACTIVE.value());
@@ -218,6 +224,7 @@ public class UserResource {
 			response.setResponseMessage("Logged in sucessful");
 			response.setSuccess(true);
 			response.setJwtToken(jwtToken);
+			response.setRefreshToken(refreshToken);
 			return new ResponseEntity<UserLoginResponse>(response, HttpStatus.OK);
 		}
 
@@ -227,6 +234,41 @@ public class UserResource {
 			return new ResponseEntity<UserLoginResponse>(response, HttpStatus.BAD_REQUEST);
 		}
 
+	}
+
+	public ResponseEntity<UserLoginResponse> refreshToken(String refreshToken) {
+		UserLoginResponse response = new UserLoginResponse();
+
+		if (refreshToken == null || refreshToken.isBlank()) {
+			response.setResponseMessage("Refresh token is missing");
+			response.setSuccess(false);
+			return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
+		}
+
+		try {
+			String email = jwtUtils.extractUsername(refreshToken);
+			UserDetails userDetails = userDetailsService.loadUserByUsername(email);
+			if (!jwtUtils.validateRefreshToken(refreshToken, userDetails)) {
+				response.setResponseMessage("Invalid or expired refresh token");
+				response.setSuccess(false);
+				return new ResponseEntity<>(response, HttpStatus.UNAUTHORIZED);
+			}
+
+			String newAccessToken = jwtUtils.generateToken(email);
+			String newRefreshToken = jwtUtils.generateRefreshToken(email);
+			User user = this.userService.getUserByEmailAndStatus(email, UserStatus.ACTIVE.value());
+
+			response.setUser(UserDto.toUserDtoEntity(user));
+			response.setJwtToken(newAccessToken);
+			response.setRefreshToken(newRefreshToken);
+			response.setResponseMessage("Token refreshed successfully");
+			response.setSuccess(true);
+			return new ResponseEntity<>(response, HttpStatus.OK);
+		} catch (Exception ex) {
+			response.setResponseMessage("Invalid or expired refresh token");
+			response.setSuccess(false);
+			return new ResponseEntity<>(response, HttpStatus.UNAUTHORIZED);
+		}
 	}
 
 	public ResponseEntity<UserResponseDto> getUsersByRole(String role) {

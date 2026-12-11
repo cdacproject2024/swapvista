@@ -1,8 +1,9 @@
 package com.swapvista.controller;
 
+import java.util.Map;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -26,7 +27,6 @@ import io.swagger.v3.oas.annotations.Operation;
 
 @RestController
 @RequestMapping("api/user")
-@CrossOrigin(origins = "http://localhost:3000")
 public class UserController {
 
 	@Autowired
@@ -50,6 +50,12 @@ public class UserController {
 	@Operation(summary =  "Api to login any User")
 	public ResponseEntity<UserLoginResponse> login(@RequestBody UserLoginRequest userLoginRequest) {
 		return userResource.login(userLoginRequest);
+	}
+
+	@PostMapping("refresh")
+	@Operation(summary = "Api to refresh expired JWT access token")
+	public ResponseEntity<UserLoginResponse> refresh(@RequestBody Map<String, String> request) {
+		return userResource.refreshToken(request != null ? request.get("refreshToken") : null);
 	}
 	
 	@GetMapping("/fetch/role-wise")

@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Function;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
 
@@ -18,58 +19,82 @@ import io.jsonwebtoken.security.Keys;
 @Component
 public class JwtUtils {
 
+	private static final String CLAIM_TOKEN_TYPE = "type";
+	private static final String TYPE_ACCESS = "access";
+	private static final String TYPE_REFRESH = "refresh";
 
-    public static final String SECRET = "5aB3r1P8mNqRvKgY7cZxW9jF2hT6fU0eL4dS1aC3bXwVzE6tR8yH0jM5nQ8pZ2k";
+	@Value("${com.swapvista.jwt.secret}")
+	private String secret;
 
+	@Value("${com.swapvista.jwt.expiration-ms:1800000}")
+	private long expirationMs;
 
-    public String extractUsername(String token) {
-        return extractClaim(token, Claims::getSubject);
-    }
+	@Value("${com.swapvista.jwt.refresh-expiration-ms:604800000}")
+	private long refreshExpirationMs;
 
-    public Date extractExpiration(String token) {
-        return extractClaim(token, Claims::getExpiration);
-    }
+	public String extractUsername(String token) {
+		return extractClaim(token, Claims::getSubject);
+	}
 
-    public <T> T extractClaim(String token, Function<Claims, T> claimsResolver) {
-        final Claims claims = extractAllClaims(token);
-        return claimsResolver.apply(claims);
-    }
+	public Date extractExpiration(String token) {
+		return extractClaim(token, Claims::getExpiration);
+	}
 
-    private Claims extractAllClaims(String token) {
-        return Jwts
-                .parserBuilder()
-                .setSigningKey(getSignKey())
-                .build()
-                .parseClaimsJws(token)
-                .getBody();
-    }
+	public String extractTokenType(String token) {
+		return extractClaim(token, claims -> claims.get(CLAIM_TOKEN_TYPE, String.class));
+	}
 
-    private Boolean isTokenExpired(String token) {
-        return extractExpiration(token).before(new Date());
-    }
+	public <T> T extractClaim(String token, Function<Claims, T> claimsResolver) {
+		final Claims claims = extractAllClaims(token);
+		return claimsResolver.apply(claims);
+	}
 
-    public Boolean validateToken(String token, UserDetails userDetails) {
-        final String username = extractUsername(token);
-        return (username.equals(userDetails.getUsername()) && !isTokenExpired(token));
-    }
+	private Claims extractAllClaims(String token) {
+		return Jwts.parserBuilder().setSigningKey(getSignKey()).build().parseClaimsJws(token).getBody();
+	}
 
+	private Boolean isTokenExpired(String token) {
+		return extractExpiration(token).before(new Date());
+	}
 
-    public String generateToken(String userName){
-        Map<String,Object> claims=new HashMap<>();
-        return createToken(claims,userName);
-    }
+	public Boolean validateToken(String token, UserDetails userDetails) {
+		final String username = extractUsername(token);
+		final String tokenType = extractTokenType(token);
+		boolean isAccess = tokenType == null || TYPE_ACCESS.equals(tokenType);
+		return isAccess && username.equals(userDetails.getUsername()) && !isTokenExpired(token);
+	}
 
-    private String createToken(Map<String, Object> claims, String userName) {
-        return Jwts.builder()
-                .setClaims(claims)
-                .setSubject(userName)
-                .setIssuedAt(new Date(System.currentTimeMillis()))
-                .setExpiration(new Date(System.currentTimeMillis()+1000*60*30))
-                .signWith(getSignKey(), SignatureAlgorithm.HS256).compact();
-    }
+	public Boolean validateRefreshToken(String token, UserDetails userDetails) {
+		final String username = extractUsername(token);
+		final String tokenType = extractTokenType(token);
+		return TYPE_REFRESH.equals(tokenType) && username.equals(userDetails.getUsername()) && !isTokenExpired(token);
+	}
 
-    private Key getSignKey() {
-        byte[] keyBytes= Decoders.BASE64.decode(SECRET);
-        return Keys.hmacShaKeyFor(keyBytes);
-    }
+	public String generateToken(String userName) {
+		Map<String, Object> claims = new HashMap<>();
+		claims.put(CLAIM_TOKEN_TYPE, TYPE_ACCESS);
+		return createToken(claims, userName, expirationMs);
+	}
+
+	public String generateRefreshToken(String userName) {
+		Map<String, Object> claims = new HashMap<>();
+		claims.put(CLAIM_TOKEN_TYPE, TYPE_REFRESH);
+		return createToken(claims, userName, refreshExpirationMs);
+	}
+
+	private String createToken(Map<String, Object> claims, String userName, long ttlMs) {
+		long now = System.currentTimeMillis();
+		return Jwts.builder()
+				.setClaims(claims)
+				.setSubject(userName)
+				.setIssuedAt(new Date(now))
+				.setExpiration(new Date(now + ttlMs))
+				.signWith(getSignKey(), SignatureAlgorithm.HS256)
+				.compact();
+	}
+
+	private Key getSignKey() {
+		byte[] keyBytes = Decoders.BASE64.decode(secret);
+		return Keys.hmacShaKeyFor(keyBytes);
+	}
 }
