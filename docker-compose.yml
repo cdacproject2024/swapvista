@@ -1,0 +1,51 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: swapvista-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: swapvista
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-swapvista_root_pass}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_PASSWORD:-swapvista_root_pass}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./swapvista-backend
+    container_name: swapvista-backend
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/swapvista?createDatabaseIfNotExist=true&useUnicode=true&characterEncoding=utf8
+      DB_USERNAME: root
+      DB_PASSWORD: ${DB_PASSWORD:-swapvista_root_pass}
+      STORAGE_PATH: /app/uploads
+      JWT_SECRET: ${JWT_SECRET:-5aB3r1P8mNqRvKgY7cZxW9jF2hT6fU0eL4dS1aC3bXwVzE6tR8yH0jM5nQ8pZ2k}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost}
+      DEMO_SEED: ${DEMO_SEED:-true}
+      JAVA_OPTS: "-Xms256m -Xmx512m"
+    volumes:
+      - uploads_data:/app/uploads
+
+  frontend:
+    build:
+      context: ./swapvista-frontend
+      args:
+        REACT_APP_API_BASE_URL: ""
+    container_name: swapvista-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "80:80"
+
+volumes:
+  mysql_data:
+  uploads_data:
