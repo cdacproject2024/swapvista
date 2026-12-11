@@ -1,6 +1,7 @@
+import axiosClient, { API_BASE_URL } from "../api/axiosClient"
 import { useParams } from "react-router-dom";
 import axios from "axios";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ToastContainer, toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
 import ProductCard from "./ProductCard";
@@ -20,6 +21,9 @@ const Product = () => {
   let user = JSON.parse(sessionStorage.getItem("active-customer"));
   // State variable to hold the amount
   const [amount, setAmount] = useState("");
+  const [highestBid, setHighestBid] = useState(null);
+  const [timeLeft, setTimeLeft] = useState("");
+  const [isExpired, setIsExpired] = useState(false);
 
   // State variable to hold the list of products
   const [products, setProducts] = useState([]);
@@ -32,15 +36,15 @@ const Product = () => {
 
   const retrieveProduct = async () => {
     const response = await axios.get(
-      "http://localhost:8080/api/product/fetch?productId=" + productId
+      `${API_BASE_URL}/api/product/fetch?productId=` + productId
     );
 
     return response.data;
   };
 
   const retrieveCustomer = async (customerId) => {
-    const response = await axios.get(
-      "http://localhost:8080/api/user/fetch/user-id?userId=" + customerId
+    const response = await axiosClient.get(
+      `/api/user/fetch/user-id?userId=` + customerId
     );
 
     return response.data;
@@ -77,71 +81,87 @@ const Product = () => {
 
   const retrieveProductsByCategory = async () => {
     const response = await axios.get(
-      "http://localhost:8080/api/product/fetch/category-wise?categoryId=" +
+      `${API_BASE_URL}/api/product/fetch/category-wise?categoryId=` +
         categoryId
     );
     console.log(response.data);
     return response.data;
   };
 
-  const saveProductOffer = (amount, e) => {
-    fetch("http://localhost:8080/api/product/offer/add", {
-      method: "POST",
-      headers: {
-        Accept: "application/json",
-        "Content-Type": "application/json",
-        Authorization: "Bearer " + customer_jwtToken,
-      },
-      body: JSON.stringify({
+  const handleLiveBidEvent = useCallback(
+    (event) => {
+      if (event?.highestBid != null) {
+        setHighestBid(event.highestBid);
+      }
+      if (event && (!user || event.bidderId !== user.id)) {
+        toast.info(`New bid placed: ₹${event.amount}`, {
+          position: "top-right",
+          autoClose: 2500,
+        });
+      }
+    },
+    [user]
+  );
+
+  useEffect(() => {
+    if (!product?.endDate) return;
+
+    const updateCountdown = () => {
+      const diff = Number(product.endDate) - Date.now();
+      if (diff <= 0) {
+        setIsExpired(true);
+        setTimeLeft("Auction Ended");
+        return;
+      }
+      setIsExpired(false);
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+      const minutes = Math.floor((diff / (1000 * 60)) % 60);
+      const seconds = Math.floor((diff / 1000) % 60);
+      const parts = [];
+      if (days > 0) parts.push(`${days}d`);
+      parts.push(
+        `${String(hours).padStart(2, "0")}h`,
+        `${String(minutes).padStart(2, "0")}m`,
+        `${String(seconds).padStart(2, "0")}s`
+      );
+      setTimeLeft(parts.join(" "));
+    };
+
+    updateCountdown();
+    const timer = setInterval(updateCountdown, 1000);
+    return () => clearInterval(timer);
+  }, [product?.endDate]);
+
+  const saveProductOffer = (amount) => {
+    axiosClient
+      .post("/api/product/offer/add", {
         amount: amount,
         userId: user.id,
         productId: productId,
-      }),
-    }).then((result) => {
-      result.json().then((res) => {
+      })
+      .then((response) => {
+        const res = response.data;
         if (res.success) {
           toast.success(res.responseMessage, {
             position: "top-center",
-            autoClose: 1000,
-            hideProgressBar: false,
-            closeOnClick: true,
-            pauseOnHover: true,
-            draggable: true,
-            progress: undefined,
+            autoClose: 1500,
           });
-
-          setTimeout(() => {
-            navigate("/customer/bid/all");
-          }, 2000); // Redirect after 3 seconds
-        } else if (!res.success) {
+        } else {
           toast.error(res.responseMessage, {
             position: "top-center",
-            autoClose: 1000,
-            hideProgressBar: false,
-            closeOnClick: true,
-            pauseOnHover: true,
-            draggable: true,
-            progress: undefined,
+            autoClose: 2000,
           });
-          setTimeout(() => {
-            window.location.reload(true);
-          }, 2000); // Redirect after 3 seconds
-        } else {
-          toast.error("It Seems Server is down!!!", {
-            position: "top-center",
-            autoClose: 1000,
-            hideProgressBar: false,
-            closeOnClick: true,
-            pauseOnHover: true,
-            draggable: true,
-            progress: undefined,
-          });
-          setTimeout(() => {
-            window.location.reload(true);
-          }, 2000); // Redirect after 3 seconds
         }
+      })
+      .catch((error) => {
+        const msg =
+          error.response?.data?.responseMessage || "Failed to place bid";
+        toast.error(msg, {
+          position: "top-center",
+          autoClose: 2000,
+        });
       });
-    });
   };
 
   const addproductOffer = (e) => {
@@ -233,16 +253,24 @@ const Product = () => {
             </div>
             <div class="d-flex justify-content-between text-color ms-3 me-3">
               <div class="">
-                <h3>Product Expiry:</h3>
-                <h4 class="card-text">
-                  {formatDateFromEpoch(product.endDate)}
+                <h3>Time Remaining:</h3>
+                <h4 className={`card-text ${isExpired ? "text-danger" : "text-success"}`}>
+                  {timeLeft || formatDateFromEpoch(product.endDate)}
                 </h4>
+                <small className="text-muted">
+                  Ends: {formatDateFromEpoch(product.endDate)}
+                </small>
               </div>
               <div class="">
                 <div>
                   <h3>Status:</h3>
                 </div>
                 <h4 class="card-text">{product.status}</h4>
+                {highestBid != null && (
+                  <small className="fw-bold text-success">
+                    Current Highest Bid: &#8377;{highestBid}
+                  </small>
+                )}
               </div>
             </div>
 
@@ -303,7 +331,8 @@ const Product = () => {
                       <input
                         type="submit"
                         className="btn bg-color custom-bg-text mb-3"
-                        value="BID"
+                        value={isExpired || product.status !== "Available" ? "Auction Closed" : "BID"}
+                        disabled={isExpired || product.status !== "Available"}
                       />
                       <ToastContainer />
                     </div>
@@ -315,7 +344,7 @@ const Product = () => {
         </div>
 
         <div class="col-sm-3 mt-2">
-          <ProductOffers />
+          <ProductOffers onBidEvent={handleLiveBidEvent} />
         </div>
       </div>
 

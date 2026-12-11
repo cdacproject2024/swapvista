@@ -11,9 +11,11 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.util.CollectionUtils;
 
+import com.swapvista.dto.BidEventDto;
 import com.swapvista.dto.CommonApiResponse;
 import com.swapvista.dto.ProductOfferRequestDto;
 import com.swapvista.dto.ProductOfferResponse;
@@ -24,6 +26,7 @@ import com.swapvista.service.ProductOfferService;
 import com.swapvista.service.ProductService;
 import com.swapvista.service.UserService;
 import com.swapvista.utility.Constants.ProductOfferStatus;
+import com.swapvista.utility.Constants.ProductStatus;
 
 @Component
 public class ProductOfferResource {
@@ -38,6 +41,9 @@ public class ProductOfferResource {
 
 	@Autowired
 	private ProductOfferService productOfferService;
+
+	@Autowired
+	private SimpMessagingTemplate messagingTemplate;
 	 // Method for adding a product offer based on the provided request data.
 	public ResponseEntity<CommonApiResponse> addProductOffer(ProductOfferRequestDto request) {
 
@@ -79,6 +85,24 @@ public class ProductOfferResource {
 			return new ResponseEntity<CommonApiResponse>(response, HttpStatus.BAD_REQUEST);
 		}
 
+		if (!ProductStatus.AVAILABLE.value().equals(product.getStatus())) {
+			response.setResponseMessage("Auction is no longer active for this product");
+			response.setSuccess(false);
+			return new ResponseEntity<CommonApiResponse>(response, HttpStatus.BAD_REQUEST);
+		}
+
+		if (product.getEndDate() != null && Long.parseLong(product.getEndDate()) <= System.currentTimeMillis()) {
+			response.setResponseMessage("Auction has already ended for this product");
+			response.setSuccess(false);
+			return new ResponseEntity<CommonApiResponse>(response, HttpStatus.BAD_REQUEST);
+		}
+
+		if (product.getSeller() != null && product.getSeller().getId() == user.getId()) {
+			response.setResponseMessage("You cannot bid on your own product");
+			response.setSuccess(false);
+			return new ResponseEntity<CommonApiResponse>(response, HttpStatus.BAD_REQUEST);
+		}
+
 		if (user.getWalletAmount().compareTo(request.getAmount()) < 0) {
 			response.setResponseMessage("Insufficient Fund in Wallet to add the Offer!!!");
 			response.setSuccess(false);
@@ -104,6 +128,26 @@ public class ProductOfferResource {
 
 			return new ResponseEntity<CommonApiResponse>(response, HttpStatus.INTERNAL_SERVER_ERROR);
 		} else {
+			List<ProductOffer> activeOffers = this.productOfferService.getOffersByProductAndStatus(
+					product, Arrays.asList(ProductOfferStatus.ACTIVE.value()));
+			BigDecimal highestBid = activeOffers.stream()
+					.map(ProductOffer::getAmount)
+					.max(BigDecimal::compareTo)
+					.orElse(addedOffer.getAmount());
+
+			BidEventDto event = BidEventDto.builder()
+					.offerId(addedOffer.getId())
+					.productId(product.getId())
+					.productName(product.getName())
+					.bidderId(user.getId())
+					.amount(addedOffer.getAmount())
+					.highestBid(highestBid)
+					.dateTime(addedOffer.getDateTime())
+					.status(addedOffer.getStatus())
+					.build();
+
+			messagingTemplate.convertAndSend("/topic/product/" + product.getId() + "/bids", event);
+
 			response.setResponseMessage("Product Offer added succcessfully!!!");
 			response.setSuccess(true);
 
