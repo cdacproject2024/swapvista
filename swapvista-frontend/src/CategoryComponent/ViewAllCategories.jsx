@@ -1,3 +1,4 @@
+import { API_BASE_URL } from "../api/axiosClient"
 import { useState, useEffect } from "react"
 import axios from "axios"
 import React from "react"
@@ -23,13 +24,13 @@ const ViewAllCategories = () => {
   }, [])
 
   const retrieveAllCategory = async () => {
-    const response = await axios.get("http://localhost:8080/api/category/fetch/all")
+    const response = await axios.get(`${API_BASE_URL}/api/category/fetch/all`)
     console.log(response.data)
     return response.data
   }
 
   const deleteCategory = (categoryId, e) => {
-    fetch("http://localhost:8080/api/category/delete?categoryId=" + categoryId, {
+    fetch(`${API_BASE_URL}/api/category/delete?categoryId=` + categoryId, {
       method: "DELETE",
       headers: {
         Accept: "application/json",

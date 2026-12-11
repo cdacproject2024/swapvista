@@ -1,3 +1,4 @@
+import { API_BASE_URL } from "../api/axiosClient"
 import { useState } from "react"
 import { ToastContainer, toast } from "react-toastify"
 import "react-toastify/dist/ReactToastify.css"
@@ -15,7 +16,7 @@ const AdminRegisterForm = () => {
   }
 
   const registerAdmin = (e) => {
-    fetch("http://localhost:8080/api/user/admin/register", {
+    fetch(`${API_BASE_URL}/api/user/admin/register`, {
       method: "POST",
       headers: {
         Accept: "application/json",

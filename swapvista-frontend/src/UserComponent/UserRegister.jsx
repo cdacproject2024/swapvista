@@ -1,3 +1,4 @@
+import { API_BASE_URL } from "../api/axiosClient"
 import { useState, useEffect } from "react"
 import "react-toastify/dist/ReactToastify.css"
 import { ToastContainer, toast } from "react-toastify"
@@ -31,7 +32,7 @@ const UserRegister = () => {
   const saveUser = (e) => {
     e.preventDefault()
 
-    fetch("http://localhost:8080/api/user/register", {
+    fetch(`${API_BASE_URL}/api/user/register`, {
       method: "POST",
       headers: {
         Accept: "application/json",

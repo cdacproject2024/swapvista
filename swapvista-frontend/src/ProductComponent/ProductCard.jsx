@@ -1,3 +1,4 @@
+import { API_BASE_URL } from "../api/axiosClient"
 import { Link } from "react-router-dom";
 import CategoryNavigator from "../CategoryComponent/CategoryNavigator";
 // Component for displaying a product card
@@ -20,7 +21,7 @@ const ProductCard = (product) => {
       <div class="card product-card rounded-card custom-bg h-100 shadow-lg">
            {/* Product image */}
         <img
-          src={"http://localhost:8080/api/product/" + product.item.image1}
+          src={`${API_BASE_URL}/api/product/` + product.item.image1}
           class="card-img-top img-fluid rounded"
           alt="img"
           style={{

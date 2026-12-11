@@ -1,6 +1,7 @@
+import { API_BASE_URL } from "../api/axiosClient"
 import { Link } from "react-router-dom";
 import RoleNav from "./RoleNav";
-import logo from "../images/e_logo.png";
+import logo from "../Images/e_logo.png";
 import axios from "axios";
 import { useEffect, useState } from "react";
 
@@ -9,7 +10,7 @@ const Header = () => {
 
   const retrieveAllCategories = async () => {
     const response = await axios.get(
-      "http://localhost:8080/api/category/fetch/all"
+      `${API_BASE_URL}/api/category/fetch/all`
     );
     return response.data;
   };

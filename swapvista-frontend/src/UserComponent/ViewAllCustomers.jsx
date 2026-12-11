@@ -1,3 +1,4 @@
+import { API_BASE_URL } from "../api/axiosClient"
 import { useState, useEffect } from "react"
 import axios from "axios"
 import React from "react"
@@ -19,7 +20,7 @@ const ViewAllCustomers = () => {
   }, [])
 
   const retrieveAllUser = async () => {
-    const response = await axios.get("http://localhost:8080/api/user/fetch/role-wise?role=Customer", {
+    const response = await axios.get(`${API_BASE_URL}/api/user/fetch/role-wise?role=Customer`, {
       headers: {
         Authorization: "Bearer " + admin_jwtToken, // Replace with your actual JWT token
       },

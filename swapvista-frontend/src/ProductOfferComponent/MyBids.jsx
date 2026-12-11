@@ -1,5 +1,5 @@
+import axiosClient, { API_BASE_URL } from "../api/axiosClient"
 import { useState, useEffect } from "react"
-import axios from "axios"
 import React from "react"
 import { toast } from "react-toastify"
 
@@ -20,13 +20,13 @@ const MyBids = () => {
   }, [])
 
   const retrieveMyOffers = async () => {
-    const response = await axios.get("http://localhost:8080/api/product/offer/fetch/user?userId=" + user.id)
+    const response = await axiosClient.get(`/api/product/offer/fetch/user?userId=` + user.id)
     console.log(response.data)
     return response.data
   }
 
   const deleteProductOffer = (offerId, e) => {
-    fetch("http://localhost:8080/api/product/offer/id?offerId=" + offerId, {
+    fetch(`${API_BASE_URL}/api/product/offer/id?offerId=` + offerId, {
       method: "DELETE",
       headers: {
         Accept: "application/json",
@@ -127,7 +127,7 @@ const MyBids = () => {
                     <tr>
                       <td>
                         <img
-                          src={"http://localhost:8080/api/product/" + myOffer.product.image1}
+                          src={`${API_BASE_URL}/api/product/` + myOffer.product.image1}
                           class="img-fluid"
                           alt="product_pic"
                           style={{

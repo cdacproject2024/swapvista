@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { ToastContainer, toast } from "react-toastify"
 import "react-toastify/dist/ReactToastify.css"
+import { API_BASE_URL } from "../api/axiosClient"
 
 const UserLoginForm = () => {
   const [loginRequest, setLoginRequest] = useState({
@@ -14,7 +15,7 @@ const UserLoginForm = () => {
   }
 
   const loginAction = (e) => {
-    fetch("http://localhost:8080/api/user/login", {
+    fetch(`${API_BASE_URL}/api/user/login`, {
       method: "POST",
       headers: {
         Accept: "application/json",
@@ -32,9 +33,15 @@ const UserLoginForm = () => {
               if (res.user.role === "Admin") {
                 sessionStorage.setItem("active-admin", JSON.stringify(res.user))
                 sessionStorage.setItem("admin-jwtToken", res.jwtToken)
+                if (res.refreshToken) {
+                  sessionStorage.setItem("admin-refreshToken", res.refreshToken)
+                }
               } else if (res.user.role === "Customer") {
                 sessionStorage.setItem("active-customer", JSON.stringify(res.user))
                 sessionStorage.setItem("customer-jwtToken", res.jwtToken)
+                if (res.refreshToken) {
+                  sessionStorage.setItem("customer-refreshToken", res.refreshToken)
+                }
               }
             }
 

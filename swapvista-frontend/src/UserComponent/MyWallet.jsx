@@ -1,8 +1,8 @@
+import axiosClient from "../api/axiosClient"
 import { useState } from "react"
 import { ToastContainer, toast } from "react-toastify"
 import "react-toastify/dist/ReactToastify.css"
 import { useEffect } from "react"
-import axios from "axios"
 
 const MyWallet = () => {
   const user = JSON.parse(sessionStorage.getItem("active-customer"))
@@ -34,68 +34,50 @@ const MyWallet = () => {
   }, [])
 
   const retrieveMyWallet = async () => {
-    const response = await axios.get("http://localhost:8080/api/user/fetch/user-id?userId=" + user.id)
+    const response = await axiosClient.get(`/api/user/fetch/user-id?userId=` + user.id)
 
     return response.data
   }
 
   const addMoneyInWallet = (e) => {
-    fetch("http://localhost:8080/api/user/update/wallet", {
-      method: "PUT",
-      headers: {
-        Accept: "application/json",
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(walletRequest),
-    })
-      .then((result) => {
-        result.json().then((res) => {
-          if (res.success) {
-            toast.success(res.responseMessage, {
-              position: "top-center",
-              autoClose: 1000,
-              hideProgressBar: false,
-              closeOnClick: true,
-              pauseOnHover: true,
-              draggable: true,
-              progress: undefined,
-            })
+    e.preventDefault()
+    axiosClient
+      .put(`/api/user/update/wallet`, walletRequest)
+      .then((response) => {
+        const res = response.data
+        if (res.success) {
+          toast.success(res.responseMessage, {
+            position: "top-center",
+            autoClose: 1000,
+            hideProgressBar: false,
+            closeOnClick: true,
+            pauseOnHover: true,
+            draggable: true,
+            progress: undefined,
+          })
 
-            setTimeout(() => {
-              window.location.reload(true)
-            }, 1000) // Redirect after 3 seconds
-          } else if (!res.success) {
-            toast.error(res.responseMessage, {
-              position: "top-center",
-              autoClose: 1000,
-              hideProgressBar: false,
-              closeOnClick: true,
-              pauseOnHover: true,
-              draggable: true,
-              progress: undefined,
-            })
-            setTimeout(() => {
-              window.location.reload(true)
-            }, 1000) // Redirect after 3 seconds
-          }
-        })
+          setTimeout(() => {
+            window.location.reload(true)
+          }, 1000)
+        } else {
+          toast.error(res.responseMessage, {
+            position: "top-center",
+            autoClose: 1000,
+            hideProgressBar: false,
+            closeOnClick: true,
+            pauseOnHover: true,
+            draggable: true,
+            progress: undefined,
+          })
+        }
       })
       .catch((error) => {
         console.error(error)
-        toast.error("It seems server is down", {
+        toast.error(error.response?.data?.responseMessage || "Failed to update wallet", {
           position: "top-center",
-          autoClose: 1000,
-          hideProgressBar: false,
-          closeOnClick: true,
-          pauseOnHover: true,
-          draggable: true,
-          progress: undefined,
+          autoClose: 1500,
         })
-        setTimeout(() => {
-          window.location.reload(true)
-        }, 1000) // Redirect after 3 seconds
       })
-    e.preventDefault()
   }
 
   return (

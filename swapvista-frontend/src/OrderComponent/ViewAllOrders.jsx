@@ -1,5 +1,5 @@
+import axiosClient, { API_BASE_URL } from "../api/axiosClient"
 import { useState, useEffect } from "react"
-import axios from "axios"
 import React from "react"
 
 const ViewAllOrders = () => {
@@ -28,17 +28,13 @@ const ViewAllOrders = () => {
   }, [orderId])
 
   const retrieveAllorders = async () => {
-    const response = await axios.get("http://localhost:8080/api/order/fetch/all", {
-      headers: {
-        Authorization: "Bearer " + admin_jwtToken, // Replace with your actual JWT token
-      },
-    })
+    const response = await axiosClient.get(`/api/order/fetch/all`)
     console.log(response.data)
     return response.data
   }
 
   const retrieveOrdersById = async () => {
-    const response = await axios.get("http://localhost:8080/api/order/fetch?orderId=" + orderId)
+    const response = await axiosClient.get(`/api/order/fetch?orderId=` + orderId)
     console.log(response.data)
     return response.data
   }
@@ -111,7 +107,7 @@ const ViewAllOrders = () => {
                       </td>
                       <td>
                         <img
-                          src={"http://localhost:8080/api/product/" + order.product.image1}
+                          src={`${API_BASE_URL}/api/product/` + order.product.image1}
                           class="img-fluid"
                           alt="product_pic"
                           style={{

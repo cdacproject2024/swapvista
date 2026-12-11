@@ -1,3 +1,4 @@
+import { API_BASE_URL } from "../api/axiosClient"
 import { useState, useEffect } from "react";
 import axios from "axios";
 import { ToastContainer, toast } from "react-toastify";
@@ -15,7 +16,7 @@ const AddProductForm = () => {
   // Function to retrieve all categories from the server
   const retrieveAllCategories = async () => {
     const response = await axios.get(
-      "http://localhost:8080/api/category/fetch/all"
+      `${API_BASE_URL}/api/category/fetch/all`
     );
     return response.data; // Returning the fetched categories
   };
@@ -80,7 +81,7 @@ const AddProductForm = () => {
     formData.append("endDate", product.endDate);
 
     axios
-      .post("http://localhost:8080/api/product/add", formData, {
+      .post(`${API_BASE_URL}/api/product/add`, formData, {
         headers: {
           Authorization: "Bearer " + seller_jwtToken, // Replace with your actual JWT token
         },
